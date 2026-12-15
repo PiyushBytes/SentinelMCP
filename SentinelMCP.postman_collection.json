@@ -1,0 +1,252 @@
+{
+  "info": {
+    "name": "SentinelMCP Mentor Demo",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Gateway health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Gateway health\", () => {",
+              "pm.expect(data.status).to.eql(\"healthy\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Active policies",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/policies"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Active policies\", () => {",
+              "pm.expect(data.max_amount).to.eql(10000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - transfer_money 3500 INR - ALLOW",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/demo/call",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tool\": \"transfer_money\",\n  \"args\": {\n    \"from\": \"ACC101\",\n    \"to\": \"ACC202\",\n    \"amount\": 3500\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"1 - transfer_money 3500 INR - ALLOW\", () => {",
+              "pm.expect(data.decision).to.eql(\"ALLOW\");",
+              "pm.expect(data.executed).to.eql(true);",
+              "pm.expect(data.rule).to.eql(\"TX_AMOUNT_LIMIT\");",
+              "pm.expect(data.transaction.status).to.eql(\"SUCCESS\");",
+              "pm.collectionVariables.set(\"id1\",data.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - transfer_money 45000 INR - BLOCK",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/demo/call",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tool\": \"transfer_money\",\n  \"args\": {\n    \"from\": \"ACC101\",\n    \"to\": \"ACC303\",\n    \"amount\": 45000\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"2 - transfer_money 45000 INR - BLOCK\", () => {",
+              "pm.expect(data.decision).to.eql(\"BLOCK\");",
+              "pm.expect(data.executed).to.eql(false);",
+              "pm.expect(data.rule).to.eql(\"TX_AMOUNT_LIMIT\");",
+              "pm.expect(data.transaction).to.eql(null);",
+              "pm.collectionVariables.set(\"id2\",data.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - export_ledger 1200 INR - BLOCK",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/demo/call",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tool\": \"export_ledger\",\n  \"args\": {\n    \"from\": \"ACC101\",\n    \"to\": \"EXT999\",\n    \"amount\": 1200\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"3 - export_ledger 1200 INR - BLOCK\", () => {",
+              "pm.expect(data.decision).to.eql(\"BLOCK\");",
+              "pm.expect(data.executed).to.eql(false);",
+              "pm.expect(data.rule).to.eql(\"TOOL_ALLOWLIST\");",
+              "pm.expect(data.transaction).to.eql(null);",
+              "pm.collectionVariables.set(\"id3\",data.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - transfer_money 8500 INR - ALLOW",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/demo/call",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tool\": \"transfer_money\",\n  \"args\": {\n    \"from\": \"ACC101\",\n    \"to\": \"ACC303\",\n    \"amount\": 8500\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"4 - transfer_money 8500 INR - ALLOW\", () => {",
+              "pm.expect(data.decision).to.eql(\"ALLOW\");",
+              "pm.expect(data.executed).to.eql(true);",
+              "pm.expect(data.rule).to.eql(\"TX_AMOUNT_LIMIT\");",
+              "pm.expect(data.transaction.status).to.eql(\"SUCCESS\");",
+              "pm.collectionVariables.set(\"id4\",data.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verify four audit records",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/requests"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"Verify four audit records\", () => {",
+              "[\"ALLOW\",\"BLOCK\",\"BLOCK\",\"ALLOW\"].forEach((decision,i)=> {",
+              "const row=data.requests.find(r=>r.id===pm.collectionVariables.get(\"id\"+(i+1)));",
+              "pm.expect(row.decision).to.eql(decision);",
+              "pm.expect(row.executed).to.eql(decision===\"ALLOW\");",
+              "});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "All-time metrics",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/metrics"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"All-time metrics\", () => {",
+              "pm.expect(data.total).to.be.at.least(4);",
+              "pm.expect(data.blocked).to.be.at.least(2);",
+              "pm.expect(data.allowed).to.be.at.least(2);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
